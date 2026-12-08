@@ -5,11 +5,21 @@ A browser and Windows desktop base-defense game.
 ## Share with friends
 
 - **Browser:** send https://dyckhoffdavidw-eng.github.io/last-line-base-defense/ — no download or installation required.
-- **Windows:** send https://github.com/dyckhoffdavidw-eng/last-line-base-defense/releases/download/v1.2.0/Last-Line-1.2.0.exe — the standalone game runs without Node.js or Electron. The executable is unsigned, so Windows SmartScreen may display a warning when it is first opened.
+- **Mobile (Android & iOS):** open the browser link above on the phone, then tap **Install app** on Android, or **Share → Add to Home Screen** on iPhone/iPad. The game launches fullscreen with its own icon and works offline. Served over HTTPS with a strict Content-Security-Policy and a same-origin service worker.
+- **Windows:** send https://github.com/dyckhoffdavidw-eng/last-line-base-defense/releases/download/v1.3.0/Last-Line-1.3.0.exe — the standalone game runs without Node.js or Electron. The executable is unsigned, so Windows SmartScreen may display a warning when it is first opened.
 
 ## Play in a browser
 
 Open `index.html` in a modern browser. No installation is required.
+
+## Install as a mobile / desktop app
+
+The site is a Progressive Web App: `manifest.webmanifest` plus `sw.js` give it an icon, offline play, and one-tap install.
+
+- **Android (Chrome):** open the site, tap the **Install app** button in the header (or Chrome's menu → Install app).
+- **iOS (Safari):** open the site, then **Share → Add to Home Screen**.
+- **Desktop Chrome / Edge:** click the install icon in the address bar, or the in-game **Install app** button.
+- The service worker precaches the game assets and keeps them updated; HTML pages are network-first so new deployments always reach players. It caches same-origin GET responses only, and the page runs under a strict Content-Security-Policy (`default-src 'none'`).
 
 ## Run the desktop app for development
 
@@ -26,7 +36,7 @@ npm start
 npm run dist
 ```
 
-The standalone executable is created at `dist\Last-Line-1.2.0.exe`. Send that file to other Windows users; they do not need Node.js or Electron installed.
+The standalone executable is created at `dist\Last-Line-1.3.0.exe`. Send that file to other Windows users; they do not need Node.js or Electron installed.
 
 The executable is unsigned, so Windows SmartScreen may display a warning when it is first opened.
 

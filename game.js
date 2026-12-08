@@ -2023,3 +2023,49 @@ new ResizeObserver(resizeCanvas).observe(canvas);
 resizeCanvas();
 updateHUD();
 requestAnimationFrame(gameLoop);
+
+// ---- Installable app (PWA) wiring ------------------------------------------
+
+// Register the service worker for the hosted browser version only. The Electron
+// desktop build loads these same files over file://, where service workers
+// cannot install, so registration is skipped there.
+if ('serviceWorker' in navigator) {
+  const isSecureHost =
+    location.protocol === 'https:' ||
+    location.hostname === 'localhost' ||
+    location.hostname === '127.0.0.1';
+
+  if (isSecureHost) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+}
+
+// Show the install button when the browser offers one-tap installation
+// (Android browsers and desktop Chrome; iOS installs via Share > Add to Home Screen).
+const installButton = document.querySelector('#install-button');
+
+if (installButton) {
+  let installPromptEvent = null;
+
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    installPromptEvent = event;
+    installButton.hidden = false;
+  });
+
+  installButton.addEventListener('click', async () => {
+    if (!installPromptEvent) return;
+    installButton.hidden = true;
+    const choice = await installPromptEvent.prompt();
+    if (!choice || choice.outcome !== 'accepted') {
+      installButton.hidden = false;
+    }
+    installPromptEvent = null;
+  });
+
+  window.addEventListener('appinstalled', () => {
+    installButton.hidden = true;
+  });
+}
