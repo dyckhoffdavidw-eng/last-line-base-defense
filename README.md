@@ -6,7 +6,9 @@ A browser and Windows desktop base-defense game.
 
 - **Browser:** send https://dyckhoffdavidw-eng.github.io/last-line-base-defense/ — no download or installation required.
 - **Mobile (Android & iOS):** open the browser link above on the phone, then tap **Install app** on Android, or **Share → Add to Home Screen** on iPhone/iPad. The game launches fullscreen with its own icon and works offline. Served over HTTPS with a strict Content-Security-Policy and a same-origin service worker.
-- **Windows:** send https://github.com/dyckhoffdavidw-eng/last-line-base-defense/releases/download/v1.3.3/Last-Line-1.3.3.exe — the standalone game runs without Node.js or Electron. The executable is unsigned, so Windows SmartScreen may display a warning when it is first opened.
+- **Windows:** two installers in each release:
+  - **Recommended:** https://github.com/dyckhoffdavidw-eng/last-line-base-defense/releases/download/v1.3.3/Last-Line-Setup-1.3.3.exe — one-click installer, no admin rights needed (installs into the user profile). Unsigned, so Windows SmartScreen may warn on the first run.
+  - **No-install option:** https://github.com/dyckhoffdavidw-eng/last-line-base-defense/releases/download/v1.3.3/Last-Line-1.3.3-win.zip — extract anywhere and double-click `Last Line.exe`. Runs without installing anything or needing Node.js/Electron.
 
 ## Play in a browser
 
@@ -36,7 +38,7 @@ npm start
 npm run dist
 ```
 
-The standalone executable is created at `dist\Last-Line-1.3.3.exe`. Send that file to other Windows users; they do not need Node.js or Electron installed.
+The standalone executable is created at `dist\Last-Line-Setup-1.3.3.exe` (installer), with a `dist\Last Line-1.3.3-win.zip` no-install archive alongside it. Send either to other Windows users; they do not need Node.js or Electron installed.
 
 The executable is unsigned, so Windows SmartScreen may display a warning when it is first opened.
 

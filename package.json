@@ -6,7 +6,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win portable --x64"
+    "dist": "electron-builder --x64"
   },
   "build": {
     "appId": "com.lastline.basedefense",
@@ -28,11 +28,18 @@
       "icon-512-maskable.png"
     ],
     "win": {
-      "target": "portable",
+      "target": ["nsis", "portable", "zip"],
       "icon": "icon.png"
     },
     "portable": {
-      "artifactName": "Last-Line-${version}.${ext}"
+      "artifactName": "Last-Line-${version}-portable.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Last-Line-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": true,
+      "runAfterFinish": true
     }
   },
   "devDependencies": {
