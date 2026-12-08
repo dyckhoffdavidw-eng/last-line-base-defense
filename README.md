@@ -6,7 +6,7 @@ A browser and Windows desktop base-defense game.
 
 - **Browser:** send https://dyckhoffdavidw-eng.github.io/last-line-base-defense/ — no download or installation required.
 - **Mobile (Android & iOS):** open the browser link above on the phone, then tap **Install app** on Android, or **Share → Add to Home Screen** on iPhone/iPad. The game launches fullscreen with its own icon and works offline. Served over HTTPS with a strict Content-Security-Policy and a same-origin service worker.
-- **Windows:** send https://github.com/dyckhoffdavidw-eng/last-line-base-defense/releases/download/v1.3.2/Last-Line-1.3.2.exe — the standalone game runs without Node.js or Electron. The executable is unsigned, so Windows SmartScreen may display a warning when it is first opened.
+- **Windows:** send https://github.com/dyckhoffdavidw-eng/last-line-base-defense/releases/download/v1.3.3/Last-Line-1.3.3.exe — the standalone game runs without Node.js or Electron. The executable is unsigned, so Windows SmartScreen may display a warning when it is first opened.
 
 ## Play in a browser
 
@@ -36,7 +36,7 @@ npm start
 npm run dist
 ```
 
-The standalone executable is created at `dist\Last-Line-1.3.2.exe`. Send that file to other Windows users; they do not need Node.js or Electron installed.
+The standalone executable is created at `dist\Last-Line-1.3.3.exe`. Send that file to other Windows users; they do not need Node.js or Electron installed.
 
 The executable is unsigned, so Windows SmartScreen may display a warning when it is first opened.
 
@@ -47,6 +47,7 @@ The executable is unsigned, so Windows SmartScreen may display a warning when it
 - Space: fire with auto-aim
 - P or Escape: pause/resume; the pause menu provides Armory access
 - M: mute or unmute the sound effects (synthesized weapon fire, laser zaps, and enemy takedown impacts)
+- The battlefield sits under a galaxy sky: colored nebulae, a milky-way dust band, and twinkling stars, with the gun always viewed from above (its detailed side stays facing up no matter where it aims)
 - Start next wave: use the button beside the Wave number after clearing a wave
 - Base stats: the full-width console at the bottom of the screen shows weapon damage, fire rate, critical stats, projectile upgrades, and base defenses, updating immediately when upgrades are purchased
 
