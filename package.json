@@ -19,7 +19,13 @@
       "styles.css",
       "game.js",
       "main.cjs",
-      "icon.png"
+      "icon.png",
+      "manifest.webmanifest",
+      "sw.js",
+      "icon-192.png",
+      "icon-512.png",
+      "icon-192-maskable.png",
+      "icon-512-maskable.png"
     ],
     "win": {
       "target": "portable",
