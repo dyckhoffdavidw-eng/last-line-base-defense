@@ -261,6 +261,7 @@ let laserBeam = null;
 let width = 900;
 let height = 560;
 let stars = [];
+let galaxyLayer = null;
 let state = 'menu';
 let wave = 1;
 let credits = 0;
@@ -300,6 +301,7 @@ function resizeCanvas() {
   aim.x = width / 2;
   aim.y = Math.min(aim.y, player.y - 30);
   buildStarfield();
+  galaxyLayer = null;
 }
 
 function equippedWeapon() {
@@ -1343,6 +1345,20 @@ function update(deltaTime) {
   if (spawnRemaining === 0 && enemies.length === 0) showUpgrades();
 }
 
+// The galactic band geometry: a stripe of light slanting from the lower left
+// up toward the upper right, shared by the star generator and the baked sky.
+function galaxyBand() {
+  const start = { x: width * 0.15, y: height * 0.78 };
+  const span = { x: width * 0.7, y: -height * 0.66 };
+  const length = Math.hypot(span.x, span.y);
+  return {
+    start,
+    span,
+    angle: Math.atan2(span.y, span.x),
+    perp: { x: span.y / length, y: -span.x / length }
+  };
+}
+
 function buildStarfield() {
   let seed = 73129;
   const random = () => {
@@ -1350,51 +1366,155 @@ function buildStarfield() {
     return seed / 4294967296;
   };
   const count = Math.max(75, Math.round(width * height / 6500));
+  // Roughly half the stars sit denser inside the galactic band for a
+  // milky-way stripe of light; the rest scatter across open space.
+  const band = galaxyBand();
+  const inBand = () => {
+    const along = random();
+    const offset = (random() + random() + random()) / 3 - 0.5;
+    const distance = offset * height * 0.3;
+    return {
+      x: band.start.x + band.span.x * along + band.perp.x * distance,
+      y: band.start.y + band.span.y * along + band.perp.y * distance
+    };
+  };
 
-  stars = Array.from({ length: count }, () => ({
-    x: random() * width,
-    y: random() * Math.max(1, height - 58),
-    radius: 0.45 + random() * 1.35,
-    phase: random() * Math.PI * 2,
-    speed: 0.0007 + random() * 0.0018,
-    blue: random() > 0.68,
-    flare: random() > 0.94
-  }));
+  stars = Array.from({ length: count }, () => {
+    const band = random() > 0.55;
+    const spot = band ? inBand() : { x: random() * width, y: random() * Math.max(1, height - 58) };
+    const palette = band
+      ? ['#ffffff', '#9fd9ff', '#ffd9a0', '#d9b3ff', '#9dfff1', '#ffb3d9']
+      : ['#ffffff', '#ffffff', '#9fd9ff', '#ffd9a0'];
+    return {
+      x: spot.x,
+      y: spot.y,
+      radius: band ? 0.35 + random() * 1.05 : 0.45 + random() * 1.35,
+      phase: random() * Math.PI * 2,
+      speed: 0.0007 + random() * 0.0018,
+      color: palette[Math.floor(random() * palette.length)],
+      flare: random() > 0.93
+    };
+  });
+}
+
+function buildGalaxyLayer() {
+  galaxyLayer = document.createElement('canvas');
+  galaxyLayer.width = width;
+  galaxyLayer.height = height;
+  const sky = galaxyLayer.getContext('2d');
+  let seed = 907211;
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  const deepSpace = sky.createLinearGradient(0, 0, 0, height);
+  deepSpace.addColorStop(0, '#08152c');
+  deepSpace.addColorStop(0.55, '#040b18');
+  deepSpace.addColorStop(1, '#02050d');
+  sky.fillStyle = deepSpace;
+  sky.fillRect(0, 0, width, height);
+
+  const nebulae = [
+    { x: 0.15, y: 0.2, radius: 0.7, stops: [['rgba(32, 105, 196, 0.22)', 0], ['rgba(19, 64, 132, 0.09)', 0.5], ['rgba(0, 0, 0, 0)', 1]] },
+    { x: 0.85, y: 0.35, radius: 0.55, stops: [['rgba(100, 66, 170, 0.16)', 0], ['rgba(0, 0, 0, 0)', 1]] },
+    { x: 0.32, y: 0.14, radius: 0.4, stops: [['rgba(45, 212, 191, 0.12)', 0], ['rgba(0, 0, 0, 0)', 1]] },
+    { x: 0.72, y: 0.1, radius: 0.35, stops: [['rgba(219, 66, 160, 0.11)', 0], ['rgba(0, 0, 0, 0)', 1]] },
+    { x: 0.55, y: 0.55, radius: 0.5, stops: [['rgba(255, 174, 66, 0.07)', 0], ['rgba(0, 0, 0, 0)', 1]] },
+    { x: 0.9, y: 0.75, radius: 0.4, stops: [['rgba(84, 120, 255, 0.1)', 0], ['rgba(0, 0, 0, 0)', 1]] }
+  ];
+  for (const nebula of nebulae) {
+    const glow = sky.createRadialGradient(width * nebula.x, height * nebula.y, 0, width * nebula.x, height * nebula.y, Math.max(width, height) * nebula.radius);
+    for (const [color, stop] of nebula.stops) glow.addColorStop(stop, color);
+    sky.fillStyle = glow;
+    sky.fillRect(0, 0, width, height);
+  }
+
+  // Galactic band: a milky-way stripe of fog and dust slanting up to the right,
+  // with a bright core glow, soft outer fog, and dark dust lanes inside it.
+  const band = galaxyBand();
+  sky.save();
+  sky.translate(width * 0.5, height * 0.45);
+  sky.rotate(band.angle);
+  const bandLength = Math.max(width, height) * 1.15;
+  sky.scale(bandLength / 2, height * 0.34);
+  const core = sky.createRadialGradient(0, 0, 0, 0, 0, 1);
+  core.addColorStop(0, 'rgba(255, 226, 178, 0.16)');
+  core.addColorStop(0.25, 'rgba(196, 160, 255, 0.12)');
+  core.addColorStop(0.6, 'rgba(84, 110, 255, 0.06)');
+  core.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  sky.fillStyle = core;
+  sky.beginPath();
+  sky.arc(0, 0, 1, 0, Math.PI * 2);
+  sky.fill();
+
+  sky.scale(1.02, 0.55);
+  const dust = sky.createRadialGradient(0.12, 0.05, 0, 0.12, 0.05, 0.9);
+  dust.addColorStop(0, 'rgba(2, 6, 16, 0.32)');
+  dust.addColorStop(0.7, 'rgba(2, 6, 16, 0.18)');
+  dust.addColorStop(1, 'rgba(2, 6, 16, 0)');
+  sky.fillStyle = dust;
+  sky.beginPath();
+  sky.arc(0, 0, 1, 0, Math.PI * 2);
+  sky.fill();
+  const dust2 = sky.createRadialGradient(-0.35, -0.08, 0, -0.35, -0.08, 0.6);
+  dust2.addColorStop(0, 'rgba(2, 6, 16, 0.25)');
+  dust2.addColorStop(1, 'rgba(2, 6, 16, 0)');
+  sky.fillStyle = dust2;
+  sky.beginPath();
+  sky.arc(0, 0, 1, 0, Math.PI * 2);
+  sky.fill();
+  sky.restore();
+
+  // Bright cluster knots of dense color inside the band.
+  const clusters = [
+    { x: 0.36, y: 0.5, r: 0.09, color: 'rgba(150, 190, 255, 0.12)' },
+    { x: 0.62, y: 0.34, r: 0.07, color: 'rgba(255, 190, 120, 0.1)' },
+    { x: 0.48, y: 0.58, r: 0.06, color: 'rgba(190, 130, 255, 0.11)' },
+    { x: 0.78, y: 0.22, r: 0.05, color: 'rgba(120, 255, 220, 0.09)' }
+  ];
+  for (const cluster of clusters) {
+    const glow = sky.createRadialGradient(width * cluster.x, height * cluster.y, 0, width * cluster.x, height * cluster.y, Math.max(width, height) * cluster.r);
+    glow.addColorStop(0, cluster.color);
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    sky.fillStyle = glow;
+    sky.fillRect(0, 0, width, height);
+  }
+
+  // Faint drifting dust motes scattered through the band.
+  const motes = Math.round(Math.max(width, height) / 14);
+  for (let index = 0; index < motes; index += 1) {
+    const along = random();
+    const offset = (random() + random()) / 2 - 0.5;
+    const distance = offset * height * 0.26;
+    const x = band.start.x + band.span.x * along + band.perp.x * distance;
+    const y = band.start.y + band.span.y * along + band.perp.y * distance;
+    const alpha = 0.05 + random() * 0.12;
+    sky.fillStyle = random() > 0.5 ? `rgba(170, 200, 255, ${alpha})` : `rgba(255, 214, 170, ${alpha})`;
+    sky.beginPath();
+    sky.arc(x, y, 0.6 + random() * 1.6, 0, Math.PI * 2);
+    sky.fill();
+  }
 }
 
 function drawSpaceBackground() {
+  if (!galaxyLayer || galaxyLayer.width !== width || galaxyLayer.height !== height) {
+    buildGalaxyLayer();
+  }
+  context.drawImage(galaxyLayer, 0, 0);
+
   const time = performance.now();
-  const deepSpace = context.createLinearGradient(0, 0, 0, height);
-  deepSpace.addColorStop(0, '#071326');
-  deepSpace.addColorStop(0.55, '#040b18');
-  deepSpace.addColorStop(1, '#02050d');
-  context.fillStyle = deepSpace;
-  context.fillRect(0, 0, width, height);
-
-  const blueNebula = context.createRadialGradient(width * 0.15, height * 0.2, 0, width * 0.15, height * 0.2, Math.max(width, height) * 0.7);
-  blueNebula.addColorStop(0, 'rgba(32, 105, 196, 0.2)');
-  blueNebula.addColorStop(0.5, 'rgba(19, 64, 132, 0.08)');
-  blueNebula.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  context.fillStyle = blueNebula;
-  context.fillRect(0, 0, width, height);
-
-  const violetNebula = context.createRadialGradient(width * 0.85, height * 0.35, 0, width * 0.85, height * 0.35, Math.max(width, height) * 0.55);
-  violetNebula.addColorStop(0, 'rgba(100, 66, 170, 0.13)');
-  violetNebula.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  context.fillStyle = violetNebula;
-  context.fillRect(0, 0, width, height);
-
   for (const star of stars) {
     const twinkle = (Math.sin(time * star.speed + star.phase) + 1) / 2;
     context.globalAlpha = 0.3 + twinkle * 0.7;
-    context.fillStyle = star.blue ? '#9fd9ff' : '#ffffff';
+    context.fillStyle = star.color;
     context.beginPath();
     context.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
     context.fill();
 
     if (star.flare) {
       context.globalAlpha *= 0.5;
-      context.strokeStyle = '#b9e5ff';
+      context.strokeStyle = star.color;
       context.lineWidth = 0.7;
       context.beginPath();
       context.moveTo(star.x - star.radius * 3.5, star.y);
@@ -1723,9 +1843,13 @@ function drawPlayer() {
   context.fillStyle = '#a9d9f5';
   context.fillRect(-12, 9, 24, 3);
 
-  // The gun rotates and slides with recoil from its fixed mount.
+  // The gun rotates and slides with recoil from its fixed mount, always viewed
+  // from the top: once the barrel swings past vertical the frame is mirrored
+  // so the weapon's detailed side (sights, handles) keeps facing up instead of
+  // rendering upside-down toward the left.
   context.save();
   context.rotate(player.angle);
+  if (Math.cos(player.angle) < 0) context.scale(1, -1);
   context.translate(-gunRecoil * 5, 0);
   drawEquippedWeapon();
   context.restore();
