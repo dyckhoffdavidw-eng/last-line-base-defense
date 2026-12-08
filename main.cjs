@@ -1,9 +1,26 @@
 'use strict';
 
 const path = require('node:path');
-const { app, BrowserWindow } = require('electron');
+const fs = require('node:fs');
+const os = require('node:os');
+const { app, BrowserWindow, dialog } = require('electron');
 
 let mainWindow = null;
+
+// Main-process exceptions are otherwise invisible in the portable build: log
+// the full stack to the temp folder instead of only showing a generic dialog.
+function logCrash(kind, error) {
+  const message = `${new Date().toISOString()} ${kind}: ${error && error.stack ? error.stack : String(error)}\n`;
+  try {
+    fs.appendFileSync(path.join(os.tmpdir(), 'last-line-crash.log'), message);
+  } catch {
+    // Nothing more we can do if logging fails.
+  }
+  dialog.showErrorBox('Last Line error', message);
+}
+
+process.on('uncaughtException', (error) => logCrash('uncaughtException', error));
+process.on('unhandledRejection', (reason) => logCrash('unhandledRejection', reason));
 
 function createWindow() {
   mainWindow = new BrowserWindow({

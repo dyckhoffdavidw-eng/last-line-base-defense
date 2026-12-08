@@ -1843,13 +1843,10 @@ function drawPlayer() {
   context.fillStyle = '#a9d9f5';
   context.fillRect(-12, 9, 24, 3);
 
-  // The gun rotates and slides with recoil from its fixed mount, always viewed
-  // from the top: once the barrel swings past vertical the frame is mirrored
-  // so the weapon's detailed side (sights, handles) keeps facing up instead of
-  // rendering upside-down toward the left.
+  // The gun never rotates: it lies flat on its mount, turns only left or
+  // right to face the aim direction, and keeps its recoil slide backward.
   context.save();
-  context.rotate(player.angle);
-  if (Math.cos(player.angle) < 0) context.scale(1, -1);
+  context.scale(Math.cos(player.angle) >= 0 ? 1 : -1, 1);
   context.translate(-gunRecoil * 5, 0);
   drawEquippedWeapon();
   context.restore();

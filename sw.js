@@ -12,8 +12,8 @@
  *    versioned static assets are immutable (URL contains the version tag), so they are cache-first.
  */
 
-const CACHE_VERSION = 'last-line-20261208-galaxy';
-const VERSION_TAG = 'v=20261208-galaxy';
+const CACHE_VERSION = 'last-line-20261208-gun-swing';
+const VERSION_TAG = 'v=20261208-gun-swing';
 
 const PRECACHE_URLS = [
   './',
