@@ -65,6 +65,138 @@ const EXPLOSIVE_DAMAGE_PER_RANK = 0.1;
 const SKILL_RANKS_PER_BRANCH = 10;
 const skillRankNumerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
+// ---- Sound effects ----------------------------------------------------------
+// All effects are synthesized with the Web Audio API, so the game stays free
+// of external audio assets: nothing extra to download, cache, or sandbox.
+
+const gameAudio = (() => {
+  let audioContext = null;
+  let masterGain = null;
+  let noiseBuffer = null;
+  let muted = false;
+  let lastLaserSound = 0;
+
+  function ensure() {
+    if (muted) return null;
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    if (!audioContext) {
+      audioContext = new AudioContextClass();
+      masterGain = audioContext.createGain();
+      masterGain.gain.value = 0.3;
+      masterGain.connect(audioContext.destination);
+      const sampleCount = Math.ceil(audioContext.sampleRate * 0.5);
+      noiseBuffer = audioContext.createBuffer(1, sampleCount, audioContext.sampleRate);
+      const samples = noiseBuffer.getChannelData(0);
+      for (let index = 0; index < sampleCount; index += 1) samples[index] = Math.random() * 2 - 1;
+    }
+    if (audioContext.state === 'suspended') audioContext.resume();
+    return audioContext;
+  }
+
+  function tone({ kind, from, to, duration, volume, delay = 0 }) {
+    const audio = ensure();
+    if (!audio) return;
+    const start = audio.currentTime + delay;
+    const osc = audio.createOscillator();
+    osc.type = kind;
+    osc.frequency.setValueAtTime(from, start);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), start + duration);
+    const envelope = audio.createGain();
+    envelope.gain.setValueAtTime(volume, start);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    osc.connect(envelope);
+    envelope.connect(masterGain);
+    osc.start(start);
+    osc.stop(start + duration + 0.02);
+  }
+
+  function noise({ duration, volume, filter, from, to, quality = 1, delay = 0 }) {
+    const audio = ensure();
+    if (!audio || !noiseBuffer) return;
+    const start = audio.currentTime + delay;
+    const source = audio.createBufferSource();
+    source.buffer = noiseBuffer;
+    const shaping = audio.createBiquadFilter();
+    shaping.type = filter;
+    shaping.frequency.setValueAtTime(from, start);
+    if (to) shaping.frequency.exponentialRampToValueAtTime(to, start + duration);
+    shaping.Q.value = quality;
+    const envelope = audio.createGain();
+    envelope.gain.setValueAtTime(volume, start);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    source.connect(shaping);
+    shaping.connect(envelope);
+    envelope.connect(masterGain);
+    source.start(start);
+    source.stop(start + duration + 0.02);
+  }
+
+  const weaponSounds = {
+    rifle() {
+      noise({ duration: 0.12, volume: 0.5, filter: 'bandpass', from: 1800, to: 500, quality: 0.8 });
+      tone({ kind: 'triangle', from: 150, to: 55, duration: 0.1, volume: 0.3 });
+    },
+    machinegun() {
+      noise({ duration: 0.07, volume: 0.35, filter: 'bandpass', from: 2400, to: 900, quality: 0.7 });
+      tone({ kind: 'square', from: 190, to: 95, duration: 0.05, volume: 0.16 });
+    },
+    cannon() {
+      tone({ kind: 'sine', from: 110, to: 38, duration: 0.4, volume: 0.5 });
+      noise({ duration: 0.3, volume: 0.4, filter: 'lowpass', from: 700, to: 150 });
+    },
+    sniper() {
+      noise({ duration: 0.06, volume: 0.5, filter: 'highpass', from: 2500 });
+      tone({ kind: 'triangle', from: 240, to: 70, duration: 0.16, volume: 0.3 });
+    },
+    laser() {
+      tone({ kind: 'sawtooth', from: 950, to: 180, duration: 0.2, volume: 0.2 });
+      tone({ kind: 'sine', from: 1500, to: 420, duration: 0.1, volume: 0.12, delay: 0.01 });
+    }
+  };
+
+  return {
+    playShot(weaponId) {
+      ensure();
+      weaponSounds[weaponId]?.();
+    },
+    playLaser() {
+      // The laser fires continuously, so its zap is retried at a fixed rate
+      // rather than once per frame.
+      const now = performance.now();
+      if (now - lastLaserSound < 220) return;
+      lastLaserSound = now;
+      ensure();
+      weaponSounds.laser();
+    },
+    playDeath(enemy) {
+      ensure();
+      const boss = enemy.type === 'boss' || enemy.type === 'tank';
+      const mini = enemy.type === 'mini';
+      const volume = boss ? 0.55 : mini ? 0.16 : 0.32;
+      const duration = boss ? 0.34 : 0.2;
+      const basePitch = boss ? 150 : mini ? 480 : 320;
+      noise({ duration, volume: volume * 0.9, filter: 'lowpass', from: 1200, to: 180 });
+      tone({
+        kind: 'triangle',
+        from: basePitch * (0.9 + Math.random() * 0.25),
+        to: 60,
+        duration,
+        volume
+      });
+    },
+    toggleMute() {
+      muted = !muted;
+      if (muted && masterGain) {
+        masterGain.gain.setValueAtTime(0, audioContext.currentTime);
+      } else if (!muted && masterGain) {
+        masterGain.gain.setValueAtTime(0.3, audioContext.currentTime);
+      }
+      return muted;
+    }
+  };
+})();
+
 function defineSkillBranch(idPrefix, tree, branch, stat, name, description) {
   return Array.from({ length: SKILL_RANKS_PER_BRANCH }, (_, index) => {
     const rank = index + 1;
@@ -563,6 +695,7 @@ function shoot() {
 
   fireCooldown = 1 / fireRate();
   gunRecoil = 1;
+  gameAudio.playShot(currentWeapon);
   if (!twinBarrelsActive) addParticles(muzzleX, muzzleY, '#ffd166', Math.min(6, projectileCount + 2), 45);
 }
 
@@ -745,6 +878,7 @@ function damageEnemyAtIndex(index, damage, hitX, hitY) {
     kills += 1;
     gainExperience(enemy.experience);
     addParticles(enemy.x, enemy.y, enemy.color, 10, 115);
+    gameAudio.playDeath(enemy);
     if (enemy.type === 'splitter') pendingSplits.push(enemy);
   }
 }
@@ -801,6 +935,7 @@ function updateLaser(deltaTime) {
   const maxTargets = 1 + skillLevels.laserPenetration;
   const primaryIndex = Math.floor((beamCount - 1) / 2);
   const beams = [];
+  gameAudio.playLaser();
 
   for (let index = 0; index < beamCount; index += 1) {
     const offset = index - (beamCount - 1) / 2;
@@ -1913,6 +2048,10 @@ window.addEventListener('keydown', (event) => {
       event.preventDefault();
       togglePause();
     }
+  }
+
+  if (event.code === 'KeyM' && !event.repeat) {
+    gameAudio.toggleMute();
   }
 });
 
