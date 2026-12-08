@@ -62,7 +62,6 @@ const BASE_CRIT_DAMAGE_MULTIPLIER = 1.5;
 const CRIT_DAMAGE_PER_RANK = 0.25;
 const EXPLOSIVE_ROUNDS_RADIUS = 50;
 const EXPLOSIVE_DAMAGE_PER_RANK = 0.1;
-const GUNNER_SCALE = 1.05;
 const SKILL_RANKS_PER_BRANCH = 10;
 const skillRankNumerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
@@ -1569,71 +1568,6 @@ function drawEquippedWeapon() {
   }
 }
 
-function drawGunner(facingDirection) {
-  context.save();
-  context.translate(0, -28);
-  context.scale(facingDirection * GUNNER_SCALE, GUNNER_SCALE);
-  context.lineCap = 'round';
-
-  // Bent legs straddle the weapon in a seated operating position.
-  context.strokeStyle = '#132b3d';
-  context.lineWidth = 7;
-  context.beginPath();
-  context.moveTo(-5, 11);
-  context.lineTo(-19, 18);
-  context.lineTo(-23, 6);
-  context.moveTo(5, 11);
-  context.lineTo(19, 18);
-  context.lineTo(23, 6);
-  context.stroke();
-
-  // Uniform and armored vest.
-  fillPolygon([[-11, -9], [-6, -14], [7, -14], [12, -7], [9, 14], [-9, 14]], '#315f52');
-  context.fillStyle = '#1c3e42';
-  context.fillRect(-9, -6, 18, 12);
-  context.fillStyle = '#79d6a4';
-  context.fillRect(-7, -4, 14, 2);
-  context.fillStyle = '#162f3d';
-  context.fillRect(-9, 8, 18, 4);
-
-  // Bent arms and hands grip the weapon controls.
-  context.strokeStyle = '#315f52';
-  context.lineWidth = 6;
-  context.beginPath();
-  context.moveTo(8, -7);
-  context.lineTo(19, 3);
-  context.lineTo(28, 15);
-  context.moveTo(8, 1);
-  context.lineTo(20, 13);
-  context.lineTo(32, 16);
-  context.stroke();
-  context.fillStyle = '#d9a37a';
-  context.beginPath();
-  context.arc(28, 15, 3.5, 0, Math.PI * 2);
-  context.arc(32, 16, 3.5, 0, Math.PI * 2);
-  context.fill();
-
-  // Rear-facing head and helmet show no facial features.
-  context.fillStyle = '#d9a37a';
-  context.fillRect(-3, -16, 6, 5);
-  context.beginPath();
-  context.arc(0, -24, 8, 0, Math.PI * 2);
-  context.fill();
-  context.fillStyle = '#edf5f8';
-  context.beginPath();
-  context.arc(0, -26, 9, 0, Math.PI * 2);
-  context.fill();
-  context.fillStyle = '#3b96dc';
-  context.fillRect(-8, -27, 16, 5);
-  context.strokeStyle = '#a9d9f5';
-  context.lineWidth = 1.5;
-  context.beginPath();
-  context.moveTo(0, -34);
-  context.lineTo(0, -18);
-  context.stroke();
-  context.restore();
-}
-
 function drawPlayer() {
   context.save();
   context.translate(player.x, player.y);
@@ -1654,24 +1588,12 @@ function drawPlayer() {
   context.fillStyle = '#a9d9f5';
   context.fillRect(-12, 9, 24, 3);
 
+  // The gun rotates and slides with recoil from its fixed mount.
   context.save();
   context.rotate(player.angle);
   context.translate(-gunRecoil * 5, 0);
   drawEquippedWeapon();
   context.restore();
-
-  // Mikki stays upright, faces the gun's horizontal direction, and shares its recoil.
-  const recoilDistance = -gunRecoil * 5;
-  const recoilX = Math.cos(player.angle) * recoilDistance;
-  const recoilY = Math.sin(player.angle) * recoilDistance;
-  context.save();
-  context.translate(recoilX, recoilY);
-  drawGunner(Math.cos(player.angle) >= 0 ? 1 : -1);
-  context.restore();
-  context.fillStyle = '#ffd166';
-  context.font = '800 13px system-ui';
-  context.textAlign = 'center';
-  context.fillText('MIKKI', recoilX, -72 + recoilY);
   context.restore();
 }
 
