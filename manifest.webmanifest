@@ -1,0 +1,39 @@
+{
+  "name": "Last Line — Base Defense",
+  "short_name": "Last Line",
+  "id": "last-line-base-defense",
+  "description": "Hold the line: stop enemies before they reach your base, earn gold and gun XP, and upgrade your defenses between waves.",
+  "start_url": "./index.html?v=20261208-pwa",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#080d0a",
+  "theme_color": "#0b120e",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192-maskable.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
