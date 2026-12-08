@@ -3,7 +3,7 @@
   "short_name": "Last Line",
   "id": "last-line-base-defense",
   "description": "Hold the line: stop enemies before they reach your base, earn gold and gun XP, and upgrade your defenses between waves.",
-  "start_url": "./index.html?v=20261208-gun-only",
+  "start_url": "./index.html?v=20261208-sfx",
   "scope": "./",
   "display": "fullscreen",
   "orientation": "any",
